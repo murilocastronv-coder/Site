@@ -6,17 +6,24 @@
 </div>
 <p class="sub">Ache barato em sites confiáveis e fornecedores perto de você, compare com o preço de revenda e calcule seu lucro.</p>
 
-<form method="get" class="card">
+<form method="get" action="/#resultados" class="card">
   <div class="row s">
-    <input name="produto" value="{{ produto }}" placeholder="Ex: AirPods Pro 2, Sauvage Dior, Nike Air Force 1">
+    <input name="produto" id="produto" value="{{ produto }}" placeholder="Digite o produto (ex: AirPods Pro 2)" required minlength="2">
     <select name="cat">
       {% for k, v in categorias.items() %}<option value="{{ k }}" {% if k == cat %}selected{% endif %}>{{ v }}</option>{% endfor %}
     </select>
-    <button type="submit" name="buscar" value="1">Buscar</button>
+    <button type="submit">🔍 Buscar</button>
+  </div>
+  <p class="sub" style="margin:12px 0 6px">Ou toque numa ideia (produtos que costumam dar lucro na revenda):</p>
+  <div class="chips">
+    {% for nome, c in ideias %}
+    <a class="chip" href="/?produto={{ nome|urlencode }}&cat={{ c }}#resultados">{{ nome }}</a>
+    {% endfor %}
   </div>
 </form>
 
 {% if compra is defined %}
+<h2 id="resultados" style="border-color:var(--ok)">✅ Resultados para “{{ produto }}”</h2>
 
   {% if precos %}
   <h2>💶 Preços mais baixos agora (Google Shopping)</h2>

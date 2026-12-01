@@ -210,6 +210,15 @@ def precos_online(produto):
     return itens[:20]
 
 
+IDEIAS = [
+    ("AirPods Pro 2", "eletronicos"), ("JBL Flip 6", "eletronicos"),
+    ("chargeur iPhone 20W", "eletronicos"), ("Apple Watch SE", "eletronicos"),
+    ("Sauvage Dior", "perfumes"), ("Bleu de Chanel", "perfumes"),
+    ("Nike Air Force 1", "roupas"), ("Nike Tech Fleece", "roupas"),
+    ("Ralph Lauren polo", "roupas"), ("PS5 manette", "eletronicos"),
+]
+
+
 @app.route("/")
 @login_required
 def index():
@@ -217,9 +226,9 @@ def index():
     cat = request.args.get("cat", "outros")
     if cat not in CATEGORIAS:
         cat = "outros"
-    ctx = dict(produto=produto, cat=cat, categorias=CATEGORIAS,
+    ctx = dict(produto=produto, cat=cat, categorias=CATEGORIAS, ideias=IDEIAS,
                tem_places=bool(PLACES_KEY), tem_serp=bool(SERPAPI_KEY))
-    if produto or request.args.get("buscar"):
+    if len(produto) >= 2:
         compra, atacado, revenda = links_compra(produto or "", cat)
         forn, erro = fornecedores(produto, cat)
         ctx.update(compra=compra, atacado=atacado, revenda=revenda,
