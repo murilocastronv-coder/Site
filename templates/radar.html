@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="top">
+  <h1>📡 Radar de <span>Lucro</span></h1>
+  <a href="/">← Busca</a>
+</div>
+<p class="sub">Aperte <b>Ligar</b>: o robô procura cada produto, acha o anúncio mais barato e compara com o preço de mercado na França. Os que dão mais lucro para revender no Leboncoin / Facebook aparecem primeiro.</p>
+
+{% if not fontes %}
+<div class="card warn">
+  ⚠️ Para o radar funcionar falta uma chave de preços no Render (aba <b>Environment</b>):<br><br>
+  • <b>eBay (grátis, recomendado)</b>: crie conta em developer.ebay.com → "Application Keys" → Production → copie <code>App ID</code> e <code>Cert ID</code> para <code>EBAY_CLIENT_ID</code> e <code>EBAY_CLIENT_SECRET</code>.<br>
+  • ou <b>SerpAPI</b> (100 buscas grátis/mês): <code>SERPAPI_KEY</code>.
+</div>
+{% else %}
+<p class="sub">Fontes de preço ativas: {{ fontes|join(", ") }}</p>
+{% endif %}
+
+<div class="card">
+  <button id="btn" class="power" type="button">⏻ LIGAR</button>
+  <div id="prog" class="sub" style="margin-top:10px">Desligado.</div>
+  <div class="bar"><div id="barra"></div></div>
+  <details style="margin-top:12px">
+    <summary class="sub">Editar lista de produtos (1 por linha)</summary>
+    <textarea id="lista" rows="10">{{ lista }}</textarea>
+  </details>
+</div>
+
+<h2>💰 Oportunidades</h2>
+<div id="res" class="grid"><div class="card sub">Nenhuma varredura ainda.</div></div>
+
+<style>
+  .power { font-size:1.3rem; padding:18px; background:var(--ok); color:#06140a; }
+  .power.on { background:var(--bad); color:#fff; }
+  .bar { height:6px; background:#262a33; border-radius:9px; margin-top:8px; overflow:hidden; }
+  #barra { height:100%; width:0; background:var(--acc); transition:width .4s; }
+  textarea { width:100%; margin-top:8px; padding:10px; border-radius:10px; border:1px solid var(--line); background:#0b0d11; color:var(--txt); font:inherit; }
+  .lucro { font-size:1.4rem; font-weight:800; }
+  .btns { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .btns a { flex:1; text-align:center; padding:9px; border-radius:9px; background:#262a33; color:var(--txt); text-decoration:none; font-size:.85rem; }
+  .btns a.buy { background:var(--acc); color:#111; font-weight:700; }
+  code { background:#262a33; padding:1px 5px; border-radius:5px; }
+</style>
+
+<script>
+const $ = id => document.getElementById(id);
+let rodando = false, timer = null;
+
+function el(tag, attrs, text) {
+  const e = document.createElement(tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v));
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function card(r) {
+  const c = el('div', {class: 'card'});
+  if (!r.ok) {
+    c.appendChild(el('b', {}, r.produto));
+    c.appendChild(el('div', {class: 'sub'}, 'Sem dados: ' + r.motivo));
+    return c;
+  }
+  const bom = r.lucro > 5 && r.pct >= 15;
+  const t = el('div', {}); t.appendChild(el('b', {}, r.produto));
+  if (r.suspeito) t.appendChild(el('span', {class: 'pill', style: 'margin-left:6px;background:#3b1414;color:#fca5a5'}, '⚠️ barato demais, confira se é original'));
+  c.appendChild(t);
+  const l = el('div', {class: 'lucro', style: 'color:' + (bom ? 'var(--ok)' : r.lucro > 0 ? 'var(--acc)' : 'var(--bad)')},
+    (r.lucro >= 0 ? '+' : '') + r.lucro.toFixed(2) + ' € (' + r.pct + '%)');
+  c.appendChild(l);
+  c.appendChild(el('div', {class: 'sub'},
+    `Compra: ${r.compra.preco.toFixed(2)} € (${r.compra.loja}) · Vender por ~${r.venda.toFixed(2)} € · Mercado: ${r.mercado.toFixed(2)} € · ${r.anuncios} anúncios`));
+  c.appendChild(el('div', {class: 'sub', style: 'margin-top:4px;font-size:.8rem'}, r.compra.titulo));
+  const q = encodeURIComponent(r.produto);
+  const b = el('div', {class: 'btns'});
+  const a1 = el('a', {class: 'buy', href: r.compra.link, target: '_blank', rel: 'noopener noreferrer'}, '🛒 Comprar');
+  const a2 = el('a', {href: 'https://www.leboncoin.fr/recherche?text=' + q + '&locations=Bayonne_64100__43.4929_-1.4748_10000', target: '_blank', rel: 'noopener noreferrer'}, 'Leboncoin');
+  const a3 = el('a', {href: 'https://www.facebook.com/marketplace/search/?query=' + q, target: '_blank', rel: 'noopener noreferrer'}, 'Facebook');
+  b.append(a1, a2, a3); c.appendChild(b);
+  return c;
+}
+
+function render(s) {
+  rodando = s.rodando;
+  $('btn').textContent = rodando ? '⏹ DESLIGAR' : '⏻ LIGAR';
+  $('btn').classList.toggle('on', rodando);
+  $('barra').style.width = s.total ? (100 * (rodando ? s.feito : s.total) / s.total) + '%' : '0';
+  if (rodando) $('prog').textContent = `Procurando: ${s.atual} (${s.feito + 1}/${s.total})`;
+  else if (s.fim) $('prog').textContent = `Pronto! ${s.resultados.filter(r => r.ok && r.lucro > 5 && r.pct >= 15).length} boas oportunidades. Última varredura: ${new Date(s.fim * 1000).toLocaleTimeString('pt-BR')}`;
+  else $('prog').textContent = 'Desligado.';
+  if (s.resultados.length) { $('res').replaceChildren(...s.resultados.map(card)); }
+  clearTimeout(timer);
+  if (rodando) timer = setTimeout(poll, 1500);
+}
+
+async function poll() {
+  const r = await fetch('/radar/status');
+  if (r.redirected) { location.href = '/login'; return; }
+  render(await r.json());
+}
+
+$('btn').onclick = async () => {
+  const url = rodando ? '/radar/parar' : '/radar/ligar';
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
+                              body: JSON.stringify({produtos: $('lista').value})});
+  const j = await r.json().catch(() => ({}));
+  if (j.erro) { $('prog').textContent = '⚠️ ' + j.erro; return; }
+  setTimeout(poll, 300);
+};
+poll();
+</script>
+{% endblock %}

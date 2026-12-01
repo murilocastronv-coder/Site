@@ -8,3 +8,4 @@ Variáveis de ambiente no Render:
 - `SECRET_KEY` — chave da sessão
 - `GOOGLE_PLACES_KEY` — fornecedores perto de Bayonne
 - `SERPAPI_KEY` — opcional, mostra preços reais do Google Shopping
+- `EBAY_CLIENT_ID` + `EBAY_CLIENT_SECRET` — Radar de Lucro (eBay Browse API, grátis)

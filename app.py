@@ -236,6 +236,42 @@ def index():
     return render_template("index.html", **ctx)
 
 
+import scanner  # noqa: E402
+
+
+@app.route("/radar")
+@login_required
+def radar():
+    return render_template("radar.html", fontes=scanner.fontes_disponiveis(),
+                           lista="\n".join(scanner.PRODUTOS_PADRAO))
+
+
+@app.route("/radar/ligar", methods=["POST"])
+@login_required
+def radar_ligar():
+    if not scanner.fontes_disponiveis():
+        return {"ok": False, "erro": "Falta a chave do eBay ou da SerpAPI no Render."}, 400
+    texto = (request.get_json(silent=True) or {}).get("produtos", "")
+    produtos = [l.strip()[:80] for l in texto.splitlines() if len(l.strip()) >= 2][:40]
+    if not produtos:
+        produtos = scanner.PRODUTOS_PADRAO
+    return {"ok": scanner.iniciar(produtos)}
+
+
+@app.route("/radar/parar", methods=["POST"])
+@login_required
+def radar_parar():
+    scanner.parar()
+    return {"ok": True}
+
+
+@app.route("/radar/status")
+@login_required
+def radar_status():
+    e = dict(scanner.estado)
+    return e
+
+
 @app.after_request
 def seguranca(resp):
     resp.headers["X-Frame-Options"] = "DENY"
