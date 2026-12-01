@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="top">
+  <h1>Achador de <span>Preços</span> · Bayonne</h1>
+  <a href="/sair">Sair</a>
+</div>
+<p class="sub">Ache barato em sites confiáveis e fornecedores perto de você, compare com o preço de revenda e calcule seu lucro.</p>
+
+<form method="get" class="card">
+  <div class="row s">
+    <input name="produto" value="{{ produto }}" placeholder="Ex: AirPods Pro 2, Sauvage Dior, Nike Air Force 1">
+    <select name="cat">
+      {% for k, v in categorias.items() %}<option value="{{ k }}" {% if k == cat %}selected{% endif %}>{{ v }}</option>{% endfor %}
+    </select>
+    <button type="submit" name="buscar" value="1">Buscar</button>
+  </div>
+</form>
+
+{% if compra is defined %}
+
+  {% if precos %}
+  <h2>💶 Preços mais baixos agora (Google Shopping)</h2>
+  <div class="grid">
+    {% for p in precos %}
+    <a class="lk card" href="{{ p.link }}" target="_blank" rel="noopener noreferrer">
+      <div class="preco">{{ '%.2f'|format(p.preco) }} €</div>
+      <div>{{ p.titulo }}</div>
+      <span class="pill">{{ p.loja }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <h2>🛒 Comprar barato (sites confiáveis)</h2>
+  <div class="grid">
+    {% for nome, dica, url in compra %}
+    <a class="lk card" href="{{ url }}" target="_blank" rel="noopener noreferrer"><b>{{ nome }}</b><br><span class="sub">{{ dica }}</span></a>
+    {% endfor %}
+  </div>
+
+  <h2>📦 Atacado / lotes</h2>
+  <div class="grid">
+    {% for nome, dica, url in atacado %}
+    <a class="lk card" href="{{ url }}" target="_blank" rel="noopener noreferrer"><b>{{ nome }}</b><br><span class="sub">{{ dica }}</span></a>
+    {% endfor %}
+  </div>
+
+  <h2>📍 Fornecedores e lojas perto de Bayonne</h2>
+  {% if erro_forn %}<div class="card warn">{{ erro_forn }}</div>{% endif %}
+  {% if fornecedores %}
+  <div class="grid">
+    {% for f in fornecedores %}
+    <div class="card">
+      <b>{{ f.nome }}</b> {% if f.nota %}<span class="pill">⭐ {{ f.nota }} ({{ f.avaliacoes }})</span>{% endif %}<br>
+      <span class="sub">{{ f.endereco }}</span><br>
+      {% if f.tel %}<a href="tel:{{ f.tel }}" style="color:var(--acc)">📞 {{ f.tel }}</a> · {% endif %}
+      {% if f.mapa %}<a href="{{ f.mapa }}" target="_blank" rel="noopener" style="color:var(--acc)">Mapa</a>{% endif %}
+      {% if f.site %} · <a href="{{ f.site }}" target="_blank" rel="noopener" style="color:var(--acc)">Site</a>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% elif fornecedores is not none and not erro_forn %}
+  <div class="card sub">Nenhum fornecedor encontrado para essa busca.</div>
+  {% endif %}
+
+  <h2>🏷️ Por quanto vendem em Bayonne (preço de revenda)</h2>
+  <div class="grid">
+    {% for nome, dica, url in revenda %}
+    <a class="lk card" href="{{ url }}" target="_blank" rel="noopener noreferrer"><b>{{ nome }}</b><br><span class="sub">{{ dica }}</span></a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<h2>🧮 Calculadora de lucro</h2>
+<div class="card calc">
+  <div class="row s">
+    <input id="c" type="number" step="0.01" placeholder="Preço de compra €">
+    <input id="f" type="number" step="0.01" placeholder="Frete / custos €">
+    <input id="v" type="number" step="0.01" placeholder="Preço de venda €">
+  </div>
+  <div class="res" id="r">Preencha os valores.</div>
+</div>
+
+<div class="card warn sub" style="margin-top:20px">
+  ⚠️ Desconfie de preço muito abaixo do normal (perfumes e tênis falsificados são comuns). Compre só de vendedores com boas avaliações e pagamento protegido. Para revender com frequência na França, registre-se como micro-entrepreneur.
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  function calc(){
+    const c=+$('c').value||0, f=+$('f').value||0, v=+$('v').value||0;
+    if(!c||!v){ $('r').textContent='Preencha os valores.'; return; }
+    const lucro=v-c-f, pct=lucro/(c+f)*100;
+    $('r').innerHTML = `Lucro: <b style="color:${lucro>=0?'var(--ok)':'var(--bad)'}">${lucro.toFixed(2)} €</b> por unidade · margem ${pct.toFixed(0)}%`;
+  }
+  ['c','f','v'].forEach(i=>$(i).addEventListener('input',calc));
+</script>
+{% endblock %}

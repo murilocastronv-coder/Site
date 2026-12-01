@@ -1,5 +1,10 @@
-# Site de Venda - Servidor MMORPG
+# Achador de Preços · Bayonne
 
-Site estático (index.html). Hospedado no Render como Static Site.
+Site privado (Flask) que ajuda a achar produtos baratos em sites confiáveis,
+fornecedores perto de Bayonne (Google Places) e calcular o lucro de revenda.
 
-WhatsApp: +33 6 67 88 11 90
+Variáveis de ambiente no Render:
+- `SITE_PASSWORD` — senha de acesso (obrigatória)
+- `SECRET_KEY` — chave da sessão
+- `GOOGLE_PLACES_KEY` — fornecedores perto de Bayonne
+- `SERPAPI_KEY` — opcional, mostra preços reais do Google Shopping

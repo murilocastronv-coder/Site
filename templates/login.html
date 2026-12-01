@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body %}
+<div style="max-width:360px;margin:12vh auto 0">
+  <h1>🔒 Achador de <span>Preços</span></h1>
+  <p class="sub">Acesso privado.</p>
+  <form method="post" class="card">
+    <input type="password" name="senha" placeholder="Senha" autofocus required>
+    <div style="height:10px"></div>
+    <button type="submit">Entrar</button>
+    {% if erro %}<p style="color:var(--bad)">{{ erro }}</p>{% endif %}
+  </form>
+</div>
+{% endblock %}
